@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id          String   @id
+  shop        String
+  state       String
+  isOnline    Boolean  @default(false)
+  scope       String?
+  expires     DateTime?
+  accessToken String
+  userId      BigInt?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Pincode {
+  id            Int      @id @default(autoincrement())
+  shopDomain    String
+  pincode       String   @db.VarChar(6)
+  city          String?
+  state         String?
+  isServiceable Boolean  @default(true)
+  courierName   String?
+  isCOD         Boolean  @default(true)
+  extraDays     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([shopDomain, pincode])
+  @@index([shopDomain, isActive])
+}
+
+model DeliveryRule {
+  id          Int      @id @default(autoincrement())
+  shopDomain  String
+  ruleType    String
+  value       String
+  days        Int
+  courierName String?
+  isCOD       Boolean  @default(true)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([shopDomain, ruleType])
+}
+
+model WidgetConfig {
+  id              Int      @id @default(autoincrement())
+  shopDomain      String   @unique
+  primaryColor    String   @default("#2563EB")
+  buttonText      String   @default("Check Delivery")
+  placeholderText String   @default("Enter your pincode")
+  showCourier     Boolean  @default(true)
+  showCOD         Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

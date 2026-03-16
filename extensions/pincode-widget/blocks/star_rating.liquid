@@ -1,0 +1,85 @@
+{% assign api_url = block.settings.app_api_url | default: "" %}
+{% assign primary_color = block.settings.primary_color | default: "#2563EB" %}
+{% assign btn_text = block.settings.button_text | default: "Check Delivery" %}
+{% assign placeholder = block.settings.placeholder_text | default: "Enter 6-digit pincode" %}
+
+<div id="pincode-checker-{{ block.id }}" class="pincode-checker">
+  <p class="pincode-checker__label">Check delivery availability</p>
+  <div class="pincode-checker__row">
+    <input type="tel" inputmode="numeric" maxlength="6"
+      placeholder="{{ placeholder }}"
+      class="pincode-checker__input"
+      id="pincode-input-{{ block.id }}"
+      aria-label="Pincode"/>
+    <button class="pincode-checker__btn" id="pincode-btn-{{ block.id }}"
+      style="background-color: {{ primary_color }};">
+      {{ btn_text }}
+    </button>
+  </div>
+  <div class="pincode-checker__result" id="pincode-result-{{ block.id }}"></div>
+</div>
+
+<style>
+.pincode-checker { font-family: inherit; margin: 16px 0; }
+.pincode-checker__label { font-size: 13px; font-weight: 500; color: #555; margin: 0 0 8px; }
+.pincode-checker__row { display: flex; gap: 8px; }
+.pincode-checker__input { flex: 1; padding: 10px 14px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 15px; outline: none; }
+.pincode-checker__btn { padding: 10px 18px; border: none; border-radius: 8px; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pincode-checker__result { margin-top: 10px; font-size: 14px; }
+.result-card { display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 1.5px solid; }
+.result-card.success { background: #f0fdf4; border-color: #86efac; }
+.result-card.error { background: #fff7f7; border-color: #fca5a5; }
+.result-title { font-weight: 600; font-size: 14px; margin: 0 0 2px; }
+.result-subtitle { font-size: 12px; color: #666; margin: 0; }
+</style>
+
+<script>
+(function () {
+  var blockId = '{{ block.id }}';
+  var apiUrl = '{{ block.settings.app_api_url }}';
+  var input = document.getElementById('pincode-input-' + blockId);
+  var btn = document.getElementById('pincode-btn-' + blockId);
+  var result = document.getElementById('pincode-result-' + blockId);
+
+  input.addEventListener('input', function () {
+    this.value = this.value.replace(/\D/g, '').slice(0, 6);
+  });
+
+  btn.addEventListener('click', async function () {
+    var pincode = input.value.trim();
+    if (!/^\d{6}$/.test(pincode)) {
+      result.innerHTML = '<div class="result-card error"><div><p class="result-title">Enter a valid 6-digit pincode</p></div></div>';
+      return;
+    }
+    result.innerHTML = 'Checking...';
+    try {
+      var res = await fetch(apiUrl + '/api/check-pincode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pincode: pincode, shop: '{{ shop.permanent_domain }}' }),
+      });
+      var data = await res.json();
+      if (data.serviceable) {
+        result.innerHTML = '<div class="result-card success"><div><p class="result-title">Delivery available for ' + pincode + '</p><p class="result-subtitle">' + data.message + '</p></div></div>';
+      } else {
+        result.innerHTML = '<div class="result-card error"><div><p class="result-title">Not serviceable</p><p class="result-subtitle">' + data.message + '</p></div></div>';
+      }
+    } catch (err) {
+      result.innerHTML = '<div class="result-card error"><div><p class="result-title">Something went wrong. Try again.</p></div></div>';
+    }
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Pincode Checker",
+  "target": "section",
+  "settings": [
+    { "type": "text", "id": "app_api_url", "label": "App Backend URL" },
+    { "type": "color", "id": "primary_color", "label": "Button Color", "default": "#2563EB" },
+    { "type": "text", "id": "button_text", "label": "Button Text", "default": "Check Delivery" },
+    { "type": "text", "id": "placeholder_text", "label": "Input Placeholder", "default": "Enter 6-digit pincode" }
+  ]
+}
+{% endschema %}
